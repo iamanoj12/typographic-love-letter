@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>love-letter.js — 52 Languages Typographic Portrait</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;1,400;1,500&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Arabic:wght@400;600&family=Noto+Sans+Bengali:wght@400;600&family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Gujarati:wght@400;600&family=Noto+Sans+JP:wght@400;600&family=Noto+Sans+KR:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&family=Noto+Sans+Telugu:wght@400;600&family=Noto+Sans+Thai:wght@400;600&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #050505;
+      color: #f4f1ea;
+      font-family: "JetBrains Mono", "Courier New", monospace;
+      overflow-x: hidden;
+    }
+
+    .font-serif-editorial {
+      font-family: "Cormorant Garamond", Georgia, serif;
+    }
+
+    .font-mono-code {
+      font-family: "JetBrains Mono", "Courier New", monospace;
+    }
+
+    /* Subtle CRT scanlines overlay */
+    .scanlines {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0.022) 0px,
+        rgba(255, 255, 255, 0.022) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+    }
+
+    /* Fine analog film grain overlay */
+    .film-grain {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 11;
+      opacity: 0.07;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.9) 0.55px, transparent 0.55px);
+      background-size: 3px 3px;
+    }
+
+    /* Vignette around the frame */
+    .vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 12;
+      background: radial-gradient(circle at 50% 48%, transparent 52%, rgba(5, 5, 5, 0.72) 100%);
+    }
+
+    /* Subtle code syntax colors matching the video */
+    .tok-comment { color: #6f7782; }
+    .tok-kw { color: #d89b72; }
+    .tok-fn { color: #e6d2a2; }
+    .tok-str { color: #a7c4a0; }
+    .tok-num { color: #d6a4c2; }
+    .tok-prop { color: #c7cdd6; }
+  </style>
+</head>
+<body class="bg-[#050505] text-[#f4f1ea] min-h-screen flex flex-col items-center justify-between">
+  <!-- Main Stage Wrapper -->
+  <main class="w-full max-w-[920px] flex flex-col flex-1 mx-auto px-2 sm:px-4 pt-2 pb-4 gap-2.5">
+    <!-- Canvas Viewport Container -->
+    <div
+      id="stage-container"
+      class="relative w-full h-[64vh] sm:h-[68vh] min-h-[380px] max-h-[680px] rounded-xl overflow-hidden bg-[#050505] border border-white/10 shadow-[0_24px_80px_rgba(0,0,0,0.85)]"
+    >
+      <canvas id="mosaic-canvas" class="block w-full h-full touch-none cursor-crosshair"></canvas>
+
+      <!-- Film Atmosphere Overlays -->
+      <div class="scanlines" aria-hidden="true"></div>
+      <div class="film-grain" aria-hidden="true"></div>
+      <div class="vignette" aria-hidden="true"></div>
+
+      <!-- Top-Left Minimal Monospace Telemetry -->
+      <div class="absolute top-3 left-3 z-20 pointer-events-none select-none leading-tight">
+        <div class="text-[10px] sm:text-[11px] tracking-[0.14em] text-[#e8e3d8]/90 font-medium">
+          LOVE_LETTER.TXT
+        </div>
+        <div id="hud-zoom" class="text-[10px] sm:text-[11px] tracking-[0.12em] text-amber-200/80 mt-0.5">
+          18.0x
+        </div>
+      </div>
+
+      <!-- Top-Right Discreet Control: Auto-Sequence Toggle & Upload Photo -->
+      <div class="absolute top-3 right-3 z-20 flex items-center gap-1.5">
+        <label
+          for="photo-file-input"
+          class="px-2.5 py-1.5 rounded-lg bg-black/55 backdrop-blur-md border border-white/15 text-[10px] uppercase tracking-wider text-[#e8e3d8] hover:border-white/35 transition flex items-center gap-1.5 cursor-pointer"
+          title="Choose a local portrait image"
+        >
+          <span>UPLOAD PHOTO</span>
+        </label>
+        <input id="photo-file-input" type="file" accept="image/*" class="hidden" />
+
+        <button
+          id="toggle-seq-btn"
+          type="button"
+          class="px-2.5 py-1.5 rounded-lg bg-black/55 backdrop-blur-md border border-white/15 text-[10px] uppercase tracking-wider text-[#e8e3d8] hover:border-white/35 transition flex items-center gap-1.5 cursor-pointer"
+          title="Play or Pause cinematic auto-sequence"
+        >
+          <span id="seq-dot" class="w-1.5 h-1.5 rounded-full bg-amber-300 shadow-[0_0_8px_rgba(252,211,77,0.9)]"></span>
+          <span id="seq-label">AUTO</span>
+        </button>
+      </div>
+
+      <!-- Poetic Serif Overlay Caption (top center, fades in/out with camera choreography) -->
+      <div
+        id="poetic-caption"
+        class="absolute top-12 sm:top-10 left-1/2 -translate-x-1/2 z-20 pointer-events-none text-center px-4 transition-opacity duration-700 opacity-0 w-full max-w-md"
+      >
+        <p id="poetic-caption-text" class="font-serif-editorial italic text-xl sm:text-2xl text-[#f7f2e8] drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)] tracking-wide">
+          every word, a different language...
+        </p>
+      </div>
+
+      <!-- Subtle Drag/Drop & Status Toast inside Canvas -->
+      <div
+        id="status-toast"
+        class="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 pointer-events-none px-3 py-1 rounded-full bg-black/70 border border-white/15 text-[10px] tracking-wide text-[#e8e3d8] opacity-0 transition-opacity duration-300 whitespace-nowrap"
+      ></div>
+    </div>
+
+    <!-- Bottom Feature Navigation Bar (matching video: PORTRAIT, EYE, LIPS, RING, HAIR) -->
+    <nav
+      aria-label="Portrait regions"
+      class="w-full flex items-center justify-between sm:justify-center gap-1 sm:gap-4 px-2 py-1.5 border-y border-white/10"
+    >
+      <button type="button" data-region="PORTRAIT" class="region-btn px-2.5 py-1 rounded text-[10px] sm:text-[11px] tracking-[0.18em] uppercase transition cursor-pointer text-amber-200 border-b border-amber-200/80">
+        PORTRAIT
+      </button>
+      <button type="button" data-region="EYE" class="region-btn px-2.5 py-1 rounded text-[10px] sm:text-[11px] tracking-[0.18em] uppercase transition cursor-pointer text-zinc-500 hover:text-zinc-200 border-b border-transparent">
+        EYE
+      </button>
+      <button type="button" data-region="LIPS" class="region-btn px-2.5 py-1 rounded text-[10px] sm:text-[11px] tracking-[0.18em] uppercase transition cursor-pointer text-zinc-500 hover:text-zinc-200 border-b border-transparent">
+        LIPS
+      </button>
+      <button type="button" data-region="RING" class="region-btn px-2.5 py-1 rounded text-[10px] sm:text-[11px] tracking-[0.18em] uppercase transition cursor-pointer text-zinc-500 hover:text-zinc-200 border-b border-transparent">
+        RING
+      </button>
+      <button type="button" data-region="HAIR" class="region-btn px-2.5 py-1 rounded text-[10px] sm:text-[11px] tracking-[0.18em] uppercase transition cursor-pointer text-zinc-500 hover:text-zinc-200 border-b border-transparent">
+        HAIR
+      </button>
+    </nav>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // ---------------------------------------------------------------------
+      // 1. 52 LANGUAGES & SCRIPTS ("I love you")
+      // ---------------------------------------------------------------------
+      const LANGUAGES = [
+        { code: "EN", name: "English", text: "I love you" },
+        { code: "GU", name: "Gujarati", text: "હું તને પ્રેમ કરું છું" },
+        { code: "TE", name: "Telugu", text: "నేను నిన్ను ప్రేమిస్తున్నాను" },
+        { code: "BN", name: "Bengali", text: "আমি তোমায় ভালোবাসি" },
+        { code: "HI", name: "Hindi", text: "मैं तुमसे प्यार करता हूँ" },
+        { code: "FR", name: "French", text: "Je t'aime" },
+        { code: "ES", name: "Spanish", text: "Te amo" },
+        { code: "DE", name: "German", text: "Ich liebe dich" },
+        { code: "IT", name: "Italian", text: "Ti amo" },
+        { code: "PT", name: "Portuguese", text: "Eu te amo" },
+        { code: "RU", name: "Russian", text: "Я тебя люблю" },
+        { code: "JA", name: "Japanese", text: "愛してる" },
+        { code: "KO", name: "Korean", text: "사랑해" },
+        { code: "ZH", name: "Chinese", text: "我爱你" },
+        { code: "AR", name: "Arabic", text: "أحبك" },
+        { code: "TR", name: "Turkish", text: "Seni seviyorum" },
+        { code: "PL", name: "Polish", text: "Kocham cię" },
+        { code: "NL", name: "Dutch", text: "Ik hou van jou" },
+        { code: "SV", name: "Swedish", text: "Jag älskar dig" },
+        { code: "NO", name: "Norwegian", text: "Jeg elsker deg" },
+        { code: "DA", name: "Danish", text: "Jeg elsker dig" },
+        { code: "FI", name: "Finnish", text: "Rakastan sinua" },
+        { code: "EL", name: "Greek", text: "Σ' αγαπώ" },
+        { code: "HE", name: "Hebrew", text: "אני אוהב אותך" },
+        { code: "TH", name: "Thai", text: "ฉันรักคุณ" },
+        { code: "VI", name: "Vietnamese", text: "Anh yêu em" },
+        { code: "ID", name: "Indonesian", text: "Aku cinta kamu" },
+        { code: "MS", name: "Malay", text: "Saya sayang awak" },
+        { code: "TL", name: "Tagalog", text: "Mahal kita" },
+        { code: "SW", name: "Swahili", text: "Nakupenda" },
+        { code: "HU", name: "Hungarian", text: "Szeretlek" },
+        { code: "CS", name: "Czech", text: "Miluji tě" },
+        { code: "RO", name: "Romanian", text: "Te iubesc" },
+        { code: "UK", name: "Ukrainian", text: "Я тебе кохаю" },
+        { code: "FA", name: "Persian", text: "دوستت دارم" },
+        { code: "UR", name: "Urdu", text: "میں تم سے محبت کرتا ہوں" },
+        { code: "TA", name: "Tamil", text: "நான் உன்னை காதலிக்கிறேன்" },
+        { code: "KN", name: "Kannada", text: "ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ" },
+        { code: "ML", name: "Malayalam", text: "ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു" },
+        { code: "PA", name: "Punjabi", text: "ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ" },
+        { code: "MR", name: "Marathi", text: "मी तुझ्यावर प्रेम करतो" },
+        { code: "NE", name: "Nepali", text: "म तिमीलाई माया गर्छु" },
+        { code: "MY", name: "Burmese", text: "မင်းကိုချစ်တယ်" },
+        { code: "KM", name: "Khmer", text: "បងស្រលាញ់អូន" },
+        { code: "SI", name: "Sinhala", text: "මම ඔයාට ආදරෙයි" },
+        { code: "SK", name: "Slovak", text: "Ľúbim ťa" },
+        { code: "BG", name: "Bulgarian", text: "Обичам те" },
+        { code: "HR", name: "Croatian", text: "Volim te" },
+        { code: "SR", name: "Serbian", text: "Волим те" },
+        { code: "KA", name: "Georgian", text: "მიყვარხარ" },
+        { code: "HY", name: "Armenian", text: "Ես քեզ սիրում եմ" },
+        { code: "HAW", name: "Hawaiian", text: "Aloha au ia 'oe" }
+      ];
+
+      // Normalized portrait regions visited by the cinematic spotlight
+      const REGIONS = {
+        PORTRAIT: { nx: 0.5, ny: 0.5, zoom: 1.0, spot: 0.0, callout: null },
+        EYE:      { nx: 0.45, ny: 0.39, zoom: 2.35, spot: 1.0, callout: "FRENCH · Je t'aime" },
+        LIPS:     { nx: 0.51, ny: 0.55, zoom: 2.45, spot: 1.0, callout: "BENGALI · আমি তোমায় ভালোবাসি" },
+        RING:     { nx: 0.62, ny: 0.72, zoom: 2.25, spot: 1.0, callout: "KOREAN · 사랑해" },
+        HAIR:     { nx: 0.33, ny: 0.32, zoom: 2.05, spot: 1.0, callout: "GUJARATI · હું તને પ્રેમ કરું છું" }
+      };
+
+      // ---------------------------------------------------------------------
+      // 2. DOM & CANVAS SETUP
+      // ---------------------------------------------------------------------
+      const stageContainer = document.getElementById("stage-container");
+      const canvas = document.getElementById("mosaic-canvas");
+      const ctx = canvas.getContext("2d");
+
+      const hudZoom = document.getElementById("hud-zoom");
+      const poeticCaption = document.getElementById("poetic-caption");
+      const poeticCaptionText = document.getElementById("poetic-caption-text");
+      const statusToast = document.getElementById("status-toast");
+      const toggleSeqBtn = document.getElementById("toggle-seq-btn");
+      const seqDot = document.getElementById("seq-dot");
+      const seqLabel = document.getElementById("seq-label");
+      const regionBtns = Array.from(document.querySelectorAll(".region-btn"));
+
+      // Offscreen buffer for luminance sampling
+      const sampleCanvas = document.createElement("canvas");
+      const sampleCtx = sampleCanvas.getContext("2d", { willReadFrequently: true });
+
+      const WORLD_W = 900;
+      const WORLD_H = 1040;
+
+      const state = {
+        width: 0,
+        height: 0,
+        dpr: Math.min(window.devicePixelRatio || 1, 2),
+
+        // Camera & Spotlight (normalized to world space around center 0,0)
+        zoom: 18.0,
+        targetZoom: 18.0,
+        camX: 0,
+        camY: 0,
+        targetCamX: 0,
+        targetCamY: 0,
+
+        spotX: 0,
+        spotY: 0,
+        targetSpotX: 0,
+        targetSpotY: 0,
+        spotAlpha: 0.0,
+        targetSpotAlpha: 0.0,
+
+        // Choreography timeline (seconds, loops every 22s to mirror video)
+        autoSequence: true,
+        seqTime: 0,
+        seqDuration: 22.0,
+        activeRegion: "PORTRAIT",
+        calloutText: "",
+        calloutAlpha: 0,
+
+        // Pointer takeover state
+        pointerActive: false,
+        pointerIdleTimer: 0,
+        manualTargetX: 0,
+        manualTargetY: 0,
+
+        // Mosaic grid items
+        cells: [],
+        toastTimer: null
+      };
+
+      // ---------------------------------------------------------------------
+      // 3. HELPER UTILITIES
+      // ---------------------------------------------------------------------
+      function showToast(msg) {
+        statusToast.textContent = msg;
+        statusToast.classList.remove("opacity-0");
+        statusToast.classList.add("opacity-100");
+        clearTimeout(state.toastTimer);
+        state.toastTimer = setTimeout(() => {
+          statusToast.classList.remove("opacity-100");
+          statusToast.classList.add("opacity-0");
+        }, 2600);
+      }
+
+      function setCaption(text, visible) {
+        if (text && poeticCaptionText.textContent !== text) {
+          poeticCaptionText.textContent = text;
+        }
+        poeticCaption.classList.toggle("opacity-100", Boolean(visible));
+        poeticCaption.classList.toggle("opacity-0", !visible);
+      }
+
+      function highlightRegionButton(name) {
+        state.activeRegion = name;
+        regionBtns.forEach((btn) => {
+          const isActive = btn.dataset.region === name;
+          btn.classList.toggle("text-amber-200", isActive);
+          btn.classList.toggle("border-amber-200/80", isActive);
+          btn.classList.toggle("text-zinc-500", !isActive);
+          btn.classList.toggle("border-transparent", !isActive);
+        });
+      }
+
+      function updateAutoUI() {
+        if (state.autoSequence) {
+          seqDot.className = "w-1.5 h-1.5 rounded-full bg-amber-300 shadow-[0_0_8px_rgba(252,211,77,0.9)]";
+          seqLabel.textContent = "AUTO";
+        } else {
+          seqDot.className = "w-1.5 h-1.5 rounded-full bg-zinc-500";
+          seqLabel.textContent = "PAUSED";
+        }
+      }
+
+      // ---------------------------------------------------------------------
+      // 4. PROCEDURAL HIGH-CONTRAST PORTRAIT (FALLBACK UNTIL USER UPLOADS)
+      // ---------------------------------------------------------------------
+      function renderProceduralPortrait() {
+        sampleCanvas.width = 480;
+        sampleCanvas.height = 560;
+        const w = sampleCanvas.width;
+        const h = sampleCanvas.height;
+
+        // Pure dark studio background with subtle key-light falloff
+        const bg = sampleCtx.createRadialGradient(w * 0.48, h * 0.38, 35, w * 0.5, h * 0.5, w * 0.76);
+        bg.addColorStop(0, "#454545");
+        bg.addColorStop(0.55, "#1b1b1b");
+        bg.addColorStop(1, "#050505");
+        sampleCtx.fillStyle = bg;
+        sampleCtx.fillRect(0, 0, w, h);
+
+        // Soft studio rim & halo behind crown and hair
+        const rimGrad = sampleCtx.createRadialGradient(w * 0.47, h * 0.35, 20, w * 0.49, h * 0.42, w * 0.36);
+        rimGrad.addColorStop(0, "#8f8f8f");
+        rimGrad.addColorStop(0.65, "#424242");
+        rimGrad.addColorStop(1, "rgba(5, 5, 5, 0)");
+        sampleCtx.fillStyle = rimGrad;
+        sampleCtx.beginPath();
+        sampleCtx.ellipse(w * 0.49, h * 0.42, w * 0.34, h * 0.40, -0.05, 0, Math.PI * 2);
+        sampleCtx.fill();
+
+        // Flowing dark hair silhouette with layered strands & parting
+        sampleCtx.fillStyle = "#0b0b0b";
+        sampleCtx.beginPath();
+        sampleCtx.ellipse(w * 0.50, h * 0.43, w * 0.275, h * 0.355, -0.04, 0, Math.PI * 2);
+        sampleCtx.fill();
+
+        sampleCtx.beginPath();
+        sampleCtx.moveTo(w * 0.24, h * 0.44);
+        sampleCtx.bezierCurveTo(w * 0.17, h * 0.64, w * 0.16, h * 0.84, w * 0.25, h * 0.98);
+        sampleCtx.lineTo(w * 0.78, h * 0.98);
+        sampleCtx.bezierCurveTo(w * 0.85, h * 0.82, w * 0.82, h * 0.62, w * 0.75, h * 0.41);
+        sampleCtx.closePath();
+        sampleCtx.fill();
+
+        // Subtle hair sheen highlights along left and right locks
+        sampleCtx.strokeStyle = "#5e5e5e";
+        sampleCtx.lineWidth = 2.5;
+        sampleCtx.beginPath();
+        sampleCtx.moveTo(w * 0.31, h * 0.34);
+        sampleCtx.quadraticCurveTo(w * 0.23, h * 0.62, w * 0.26, h * 0.92);
+        sampleCtx.moveTo(w * 0.69, h * 0.35);
+        sampleCtx.quadraticCurveTo(w * 0.76, h * 0.60, w * 0.73, h * 0.90);
+        sampleCtx.stroke();
+
+        // Shoulders, floral/textured garment shading & collarbone highlights
+        const shoulderGrad = sampleCtx.createLinearGradient(w * 0.2, h * 0.75, w * 0.8, h * 0.98);
+        shoulderGrad.addColorStop(0, "#8c8c8c");
+        shoulderGrad.addColorStop(0.5, "#686868");
+        shoulderGrad.addColorStop(1, "#2a2a2a");
+        sampleCtx.fillStyle = shoulderGrad;
+        sampleCtx.beginPath();
+        sampleCtx.ellipse(w * 0.5, h * 0.94, w * 0.36, h * 0.20, 0, Math.PI, 0);
+        sampleCtx.fill();
+
+        // Subtle motif highlights across garment
+        sampleCtx.fillStyle = "rgba(235, 235, 235, 0.28)";
+        for (let i = 0; i < 14; i++) {
+          const mx = w * (0.26 + ((i * 37) % 48) / 100);
+          const my = h * (0.78 + ((i * 23) % 18) / 100);
+          sampleCtx.beginPath();
+          sampleCtx.arc(mx, my, 4.5 + (i % 3) * 2.2, 0, Math.PI * 2);
+          sampleCtx.fill();
+        }
+
+        // Neck & shadow under chin
+        const neckGrad = sampleCtx.createLinearGradient(w * 0.42, h * 0.58, w * 0.58, h * 0.76);
+        neckGrad.addColorStop(0, "#b8b8b8");
+        neckGrad.addColorStop(0.6, "#868686");
+        neckGrad.addColorStop(1, "#404040");
+        sampleCtx.fillStyle = neckGrad;
+        sampleCtx.fillRect(w * 0.425, h * 0.59, w * 0.15, h * 0.17);
+
+        // Sculpted face oval with monochrome key light on forehead, cheekbone & bridge
+        const faceGrad = sampleCtx.createRadialGradient(w * 0.46, h * 0.38, 10, w * 0.50, h * 0.44, w * 0.22);
+        faceGrad.addColorStop(0, "#f7f7f7");
+        faceGrad.addColorStop(0.52, "#c8c8c8");
+        faceGrad.addColorStop(0.85, "#7b7b7b");
+        faceGrad.addColorStop(1, "#383838");
+        sampleCtx.fillStyle = faceGrad;
+        sampleCtx.beginPath();
+        sampleCtx.ellipse(w * 0.50, h * 0.44, w * 0.165, h * 0.215, -0.03, 0, Math.PI * 2);
+        sampleCtx.fill();
+
+        // Center hair parting & soft fringe over forehead
+        sampleCtx.strokeStyle = "#101010";
+        sampleCtx.lineWidth = 5;
+        sampleCtx.beginPath();
+        sampleCtx.moveTo(w * 0.51, h * 0.225);
+        sampleCtx.quadraticCurveTo(w * 0.48, h * 0.28, w * 0.36, h * 0.34);
+        sampleCtx.moveTo(w * 0.51, h * 0.225);
+        sampleCtx.quadraticCurveTo(w * 0.55, h * 0.29, w * 0.64, h * 0.35);
+        sampleCtx.stroke();
+
+        // Defined eyebrows
+        sampleCtx.strokeStyle = "#121212";
+        sampleCtx.lineWidth = 6.5;
+        sampleCtx.lineCap = "round";
+        sampleCtx.beginPath();
+        sampleCtx.moveTo(w * 0.37, h * 0.355);
+        sampleCtx.quadraticCurveTo(w * 0.42, h * 0.332, w * 0.47, h * 0.355);
+        sampleCtx.moveTo(w * 0.53, h * 0.358);
+        sampleCtx.quadraticCurveTo(w * 0.58, h * 0.336, w * 0.63, h * 0.358);
+        sampleCtx.stroke();
+
+        // Expressive eyes with iris depth, lash line & bright catchlights
+        [0.42, 0.58].forEach((exNorm, idx) => {
+          const ex = w * exNorm;
+          const ey = h * 0.395 + (idx === 1 ? 2 : 0);
+
+          // Upper eyelid crease & lash line
+          sampleCtx.strokeStyle = "#0e0e0e";
+          sampleCtx.lineWidth = 3.5;
+          sampleCtx.beginPath();
+          sampleCtx.ellipse(ex, ey, 20, 10.5, idx === 0 ? -0.06 : 0.06, Math.PI * 1.05, Math.PI * 1.95);
+          sampleCtx.stroke();
+
+          sampleCtx.fillStyle = "#141414";
+          sampleCtx.beginPath();
+          sampleCtx.ellipse(ex, ey, 19, 10, idx === 0 ? -0.06 : 0.06, 0, Math.PI * 2);
+          sampleCtx.fill();
+
+          // Sclera highlight
+          sampleCtx.fillStyle = "#ececec";
+          sampleCtx.beginPath();
+          sampleCtx.ellipse(ex, ey, 12.5, 6.5, 0, 0, Math.PI * 2);
+          sampleCtx.fill();
+
+          // Iris & pupil
+          sampleCtx.fillStyle = "#262626";
+          sampleCtx.beginPath();
+          sampleCtx.arc(ex, ey, 6.2, 0, Math.PI * 2);
+          sampleCtx.fill();
+
+          sampleCtx.fillStyle = "#070707";
+          sampleCtx.beginPath();
+          sampleCtx.arc(ex, ey, 3.3, 0, Math.PI * 2);
+          sampleCtx.fill();
+
+          // Crisp catchlight
+          sampleCtx.fillStyle = "#ffffff";
+          sampleCtx.beginPath();
+          sampleCtx.arc(ex + 3.2, ey - 2.4, 2.5, 0, Math.PI * 2);
+          sampleCtx.fill();
+        });
+
+        // Nose bridge highlight & subtle tip shadow
+        sampleCtx.strokeStyle = "#f8f8f8";
+        sampleCtx.lineWidth = 4;
+        sampleCtx.beginPath();
+        sampleCtx.moveTo(w * 0.50, h * 0.395);
+        sampleCtx.lineTo(w * 0.495, h * 0.488);
+        sampleCtx.stroke();
+
+        sampleCtx.fillStyle = "#525252";
+        sampleCtx.beginPath();
+        sampleCtx.arc(w * 0.505, h * 0.495, 5.5, 0, Math.PI);
+        sampleCtx.fill();
+
+        // Lips with upper lip contour & lower lip highlight
+        sampleCtx.fillStyle = "#5c5c5c";
+        sampleCtx.beginPath();
+        sampleCtx.ellipse(w * 0.505, h * 0.548, 26, 10.5, -0.02, 0, Math.PI * 2);
+        sampleCtx.fill();
+
+        sampleCtx.strokeStyle = "#1c1c1c";
+        sampleCtx.lineWidth = 2;
+        sampleCtx.beginPath();
+        sampleCtx.moveTo(w * 0.46, h * 0.548);
+        sampleCtx.quadraticCurveTo(w * 0.505, h * 0.542, w * 0.55, h * 0.548);
+        sampleCtx.stroke();
+
+        sampleCtx.fillStyle = "#e0e0e0";
+        sampleCtx.beginPath();
+        sampleCtx.ellipse(w * 0.505, h * 0.554, 17, 4.2, -0.02, 0, Math.PI * 2);
+        sampleCtx.fill();
+
+        // Hand & delicate ring accent in lower-right focal zone
+        sampleCtx.fillStyle = "#c9c9c9";
+        sampleCtx.beginPath();
+        sampleCtx.ellipse(w * 0.62, h * 0.72, 28, 19, -0.42, 0, Math.PI * 2);
+        sampleCtx.fill();
+
+        sampleCtx.strokeStyle = "#ffffff";
+        sampleCtx.lineWidth = 3.2;
+        sampleCtx.beginPath();
+        sampleCtx.arc(w * 0.615, h * 0.71, 7.2, 0, Math.PI * 2);
+        sampleCtx.stroke();
+
+        sampleCtx.fillStyle = "#ffffff";
+        sampleCtx.beginPath();
+        sampleCtx.arc(w * 0.615, h * 0.703, 2.4, 0, Math.PI * 2);
+        sampleCtx.fill();
+
+        buildMosaicFromSampleCanvas();
+      }
+
+      function ingestPortraitSource(img) {
+        try {
+          const w = 480;
+          const h = 560;
+          sampleCanvas.width = w;
+          sampleCanvas.height = h;
+          sampleCtx.fillStyle = "#050505";
+          sampleCtx.fillRect(0, 0, w, h);
+
+          // Cover-fit image cleanly into portrait aspect ratio
+          const imgRatio = img.naturalWidth / img.naturalHeight;
+          const targetRatio = w / h;
+          let sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight;
+          if (imgRatio > targetRatio) {
+            sw = img.naturalHeight * targetRatio;
+            sx = (img.naturalWidth - sw) * 0.5;
+          } else {
+            sh = img.naturalWidth / targetRatio;
+            sy = (img.naturalHeight - sh) * 0.35;
+          }
+          sampleCtx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
+
+          // Verify pixel access succeeds (catches tainted canvas if CORS blocks)
+          sampleCtx.getImageData(0, 0, 1, 1);
+          buildMosaicFromSampleCanvas();
+        } catch (_err) {
+          renderProceduralPortrait();
+        }
+      }
+
+      function loadAutomaticPortrait() {
+        const candidates = ["./truongan.jpeg", "./truongan_2.jpeg"];
+
+        function tryCandidate(index) {
+          if (index >= candidates.length) {
+            renderProceduralPortrait();
+            return;
+          }
+
+          const img = new Image();
+          img.crossOrigin = "anonymous";
+          img.onload = () => {
+            ingestPortraitSource(img);
+          };
+          img.onerror = () => {
+            tryCandidate(index + 1);
+          };
+          img.src = candidates[index];
+        }
+
+        tryCandidate(0);
+      }
+
+      // ---------------------------------------------------------------------
+      // 5. BUILD DENSE 52-LANGUAGE TYPOGRAPHIC MOSAIC
+      // ---------------------------------------------------------------------
+      function buildMosaicFromSampleCanvas() {
+        const w = sampleCanvas.width;
+        const h = sampleCanvas.height;
+        const pixels = sampleCtx.getImageData(0, 0, w, h).data;
+
+        const cols = 42;
+        const rows = 68;
+        const cellW = WORLD_W / cols;
+        const cellH = WORLD_H / rows;
+        const cells = [];
+
+        const centerCol = Math.floor(cols / 2);
+        const centerRow = Math.floor(rows / 2);
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const px = Math.min(w - 1, Math.floor(((c + 0.5) / cols) * w));
+            const py = Math.min(h - 1, Math.floor(((r + 0.5) / rows) * h));
+            const idx = (py * w + px) * 4;
+
+            // Rec. 709 perceived luminance + crisp editorial contrast curve
+            let lum = (0.2126 * pixels[idx] + 0.7152 * pixels[idx + 1] + 0.0722 * pixels[idx + 2]) / 255;
+            lum = Math.max(0, Math.min(1, (lum - 0.42) * 1.45 + 0.48));
+
+            // Center hero cell is always bold cream/white "I love you"
+            const isHeroCenter = c === centerCol && r === centerRow;
+            const langObj = isHeroCenter
+              ? LANGUAGES[0]
+              : LANGUAGES[(r * 11 + c * 7) % LANGUAGES.length];
+
+            // Warm subtle tint variation for close-up opening frame (like video)
+            const palette = ["#f7f1e3", "#e8d3b9", "#d6b8c4", "#e3e0d8", "#f0dec0"];
+            const tint = isHeroCenter ? "#fff2c6" : palette[(r * 3 + c * 5) % palette.length];
+
+            cells.push({
+              x: (c + 0.5) * cellW - WORLD_W / 2,
+              y: (r + 0.5) * cellH - WORLD_H / 2,
+              lum: isHeroCenter ? 1.0 : lum,
+              text: langObj.text,
+              langName: langObj.name,
+              isHeroCenter,
+              tint,
+              phase: (r * 0.37 + c * 0.53)
+            });
+          }
+        }
+        state.cells = cells;
+      }
+
+      // ---------------------------------------------------------------------
+      // 6. AUTO-LOOPING CAMERA CHOREOGRAPHY (MATCHES 22s VIDEO)
+      // ---------------------------------------------------------------------
+      function easeInOutCubic(t) {
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      }
+
+      function updateChoreography(dt) {
+        if (!state.autoSequence) return;
+
+        // Resume softly after user stops moving pointer
+        if (state.pointerActive) {
+          state.pointerIdleTimer += dt;
+          if (state.pointerIdleTimer > 3.2) {
+            state.pointerActive = false;
+          } else {
+            return;
+          }
+        }
+
+        state.seqTime = (state.seqTime + dt) % state.seqDuration;
+        const t = state.seqTime;
+
+        if (t < 3.4) {
+          // Opening: tightly zoomed in on "I love you" -> smooth pull back to full portrait
+          const p = easeInOutCubic(t / 3.4);
+          state.targetZoom = 18.0 - (18.0 - 1.0) * p;
+          state.targetCamX = 0;
+          state.targetCamY = 0;
+          state.targetSpotAlpha = 0.0;
+          state.calloutAlpha = 0;
+          highlightRegionButton("PORTRAIT");
+          setCaption("every word, a different language...", t > 0.7 && t < 3.2);
+        } else if (t < 5.6) {
+          // Settle into full monochrome portrait
+          state.targetZoom = 1.0;
+          state.targetCamX = 0;
+          state.targetCamY = 0;
+          state.targetSpotAlpha = 0.0;
+          state.calloutAlpha = 0;
+          highlightRegionButton("PORTRAIT");
+          setCaption("every word, a different language...", t < 4.9);
+        } else if (t < 8.6) {
+          // Visit EYE
+          const reg = REGIONS.EYE;
+          state.targetZoom = reg.zoom;
+          state.targetCamX = (reg.nx - 0.5) * WORLD_W;
+          state.targetCamY = (reg.ny - 0.5) * WORLD_H;
+          state.targetSpotX = state.targetCamX;
+          state.targetSpotY = state.targetCamY;
+          state.targetSpotAlpha = 1.0;
+          state.calloutText = reg.callout;
+          state.calloutAlpha = 0.92;
+          highlightRegionButton("EYE");
+          setCaption("", false);
+        } else if (t < 11.4) {
+          // Visit LIPS
+          const reg = REGIONS.LIPS;
+          state.targetZoom = reg.zoom;
+          state.targetCamX = (reg.nx - 0.5) * WORLD_W;
+          state.targetCamY = (reg.ny - 0.5) * WORLD_H;
+          state.targetSpotX = state.targetCamX;
+          state.targetSpotY = state.targetCamY;
+          state.targetSpotAlpha = 1.0;
+          state.calloutText = reg.callout;
+          state.calloutAlpha = 0.92;
+          highlightRegionButton("LIPS");
+          setCaption("", false);
+        } else if (t < 14.0) {
+          // Visit RING
+          const reg = REGIONS.RING;
+          state.targetZoom = reg.zoom;
+          state.targetCamX = (reg.nx - 0.5) * WORLD_W;
+          state.targetCamY = (reg.ny - 0.5) * WORLD_H;
+          state.targetSpotX = state.targetCamX;
+          state.targetSpotY = state.targetCamY;
+          state.targetSpotAlpha = 1.0;
+          state.calloutText = reg.callout;
+          state.calloutAlpha = 0.92;
+          highlightRegionButton("RING");
+          setCaption("", false);
+        } else if (t < 16.4) {
+          // Visit HAIR
+          const reg = REGIONS.HAIR;
+          state.targetZoom = reg.zoom;
+          state.targetCamX = (reg.nx - 0.5) * WORLD_W;
+          state.targetCamY = (reg.ny - 0.5) * WORLD_H;
+          state.targetSpotX = state.targetCamX;
+          state.targetSpotY = state.targetCamY;
+          state.targetSpotAlpha = 1.0;
+          state.calloutText = reg.callout;
+          state.calloutAlpha = 0.92;
+          highlightRegionButton("HAIR");
+          setCaption("", false);
+        } else if (t < 19.6) {
+          // Pull back to full portrait with closing serif line
+          state.targetZoom = 1.0;
+          state.targetCamX = 0;
+          state.targetCamY = 0;
+          state.targetSpotAlpha = 0.0;
+          state.calloutAlpha = 0;
+          highlightRegionButton("PORTRAIT");
+          setCaption("", false);
+        } else {
+          // Smoothly dive back into "I love you" for seamless loop
+          const p = easeInOutCubic((t - 19.6) / 2.4);
+          state.targetZoom = 1.0 + (18.0 - 1.0) * p;
+          state.targetCamX = 0;
+          state.targetCamY = 0;
+          state.targetSpotAlpha = 0.0;
+          state.calloutAlpha = 0;
+          setCaption("", false);
+        }
+      }
+
+      // ---------------------------------------------------------------------
+      // 7. RENDER LOOP
+      // ---------------------------------------------------------------------
+      let lastTime = performance.now();
+
+      function resizeCanvas() {
+        const rect = stageContainer.getBoundingClientRect();
+        state.width = Math.max(200, Math.floor(rect.width));
+        state.height = Math.max(200, Math.floor(rect.height));
+        state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(state.width * state.dpr);
+        canvas.height = Math.floor(state.height * state.dpr);
+        ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+      }
+
+      function render(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        updateChoreography(dt);
+
+        // Smooth interpolation for camera and spotlight
+        const lerp = Math.min(1, dt * 4.5);
+        state.zoom += (state.targetZoom - state.zoom) * lerp;
+        state.camX += (state.targetCamX - state.camX) * lerp;
+        state.camY += (state.targetCamY - state.camY) * lerp;
+        state.spotX += (state.targetSpotX - state.spotX) * Math.min(1, dt * 7.5);
+        state.spotY += (state.targetSpotY - state.spotY) * Math.min(1, dt * 7.5);
+        state.spotAlpha += (state.targetSpotAlpha - state.spotAlpha) * Math.min(1, dt * 5.0);
+
+        if (hudZoom) {
+          hudZoom.textContent = `${state.zoom.toFixed(1)}x`;
+        }
+
+        // Clear pure black canvas
+        ctx.fillStyle = "#050505";
+        ctx.fillRect(0, 0, state.width, state.height);
+
+        // Fit full world cleanly inside container at zoom = 1.0
+        const fitScale = Math.min(state.width / WORLD_W, state.height / WORLD_H) * 0.94;
+        const effectiveScale = fitScale * state.zoom;
+        const cx = state.width * 0.5;
+        const cy = state.height * 0.5;
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(effectiveScale, effectiveScale);
+        ctx.translate(-state.camX, -state.camY);
+
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        // View frustum bounds for culling during deep zoom
+        const viewHalfW = state.width / (2 * effectiveScale) + 60;
+        const viewHalfH = state.height / (2 * effectiveScale) + 40;
+
+        // Warm glow blend factor when zoomed tightly in (opening/closing hero shot)
+        const heroWarmth = Math.max(0, Math.min(1, (state.zoom - 3.5) / 10));
+
+        for (let i = 0; i < state.cells.length; i++) {
+          const cell = state.cells[i];
+          if (
+            Math.abs(cell.x - state.camX) > viewHalfW ||
+            Math.abs(cell.y - state.camY) > viewHalfH
+          ) {
+            continue;
+          }
+
+          if (cell.lum < 0.06 && heroWarmth < 0.15) continue;
+
+          // Subtle floating motion during spotlight/hover
+          const floatY = Math.sin(now * 0.0018 + cell.phase) * (state.spotAlpha * 1.1);
+
+          // Spotlight illumination boost
+          let spotBoost = 0;
+          if (state.spotAlpha > 0.02) {
+            const dist = Math.hypot(cell.x - state.spotX, cell.y - state.spotY);
+            if (dist < 130) {
+              const f = 1 - dist / 130;
+              spotBoost = f * f * state.spotAlpha;
+            }
+          }
+
+          const alpha = Math.max(0.06, Math.min(1, cell.lum * 0.88 + heroWarmth * 0.55 + spotBoost * 0.65));
+          const fontSize = cell.isHeroCenter ? 7.8 : 4.1 + cell.lum * 2.1;
+
+          ctx.font = `${cell.isHeroCenter || cell.lum > 0.65 ? 600 : 400} ${fontSize.toFixed(2)}px "JetBrains Mono", "Noto Sans Devanagari", "Noto Sans Bengali", "Noto Sans Telugu", "Noto Sans Gujarati", "Noto Sans Tamil", "Noto Sans Arabic", "Noto Sans JP", "Noto Sans KR", "Noto Sans Thai", monospace`;
+
+          if (spotBoost > 0.25) {
+            ctx.fillStyle = `rgba(255, 224, 178, ${alpha.toFixed(3)})`;
+          } else if (heroWarmth > 0.2) {
+            ctx.fillStyle = cell.tint;
+            ctx.globalAlpha = alpha;
+          } else {
+            ctx.fillStyle = `rgba(242, 240, 236, ${alpha.toFixed(3)})`;
+          }
+
+          ctx.fillText(cell.text, cell.x, cell.y + floatY);
+          ctx.globalAlpha = 1;
+        }
+
+        // Warm amber/rose soft-edged spotlight glow in world space
+        if (state.spotAlpha > 0.02) {
+          const spotGrad = ctx.createRadialGradient(
+            state.spotX, state.spotY, 8,
+            state.spotX, state.spotY, 135
+          );
+          spotGrad.addColorStop(0, `rgba(255, 210, 165, ${(0.28 * state.spotAlpha).toFixed(3)})`);
+          spotGrad.addColorStop(0.45, `rgba(225, 145, 145, ${(0.12 * state.spotAlpha).toFixed(3)})`);
+          spotGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+          ctx.fillStyle = spotGrad;
+          ctx.beginPath();
+          ctx.arc(state.spotX, state.spotY, 135, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Tiny floating language callout pill near the spotlight
+          if (state.calloutAlpha > 0.05 && state.calloutText) {
+            ctx.font = `500 ${Math.max(5.5, 11 / state.zoom).toFixed(2)}px "JetBrains Mono", monospace`;
+            const pillY = state.spotY - 46 / Math.sqrt(Math.max(1, state.zoom));
+            ctx.fillStyle = `rgba(255, 238, 214, ${(state.calloutAlpha * state.spotAlpha).toFixed(3)})`;
+            ctx.fillText(state.calloutText, state.spotX, pillY);
+          }
+        }
+
+        ctx.restore();
+
+        requestAnimationFrame(render);
+      }
+
+      // ---------------------------------------------------------------------
+      // 8. INTERACTIONS: REGION BUTTONS, POINTER, AUTO TOGGLE & PHOTO UPLOAD
+      // ---------------------------------------------------------------------
+      regionBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const key = btn.dataset.region;
+          const reg = REGIONS[key];
+          if (!reg) return;
+
+          state.autoSequence = false;
+          updateAutoUI();
+          highlightRegionButton(key);
+
+          state.targetZoom = reg.zoom;
+          state.targetCamX = (reg.nx - 0.5) * WORLD_W;
+          state.targetCamY = (reg.ny - 0.5) * WORLD_H;
+          state.targetSpotX = state.targetCamX;
+          state.targetSpotY = state.targetCamY;
+          state.targetSpotAlpha = reg.spot;
+          state.calloutText = reg.callout || "";
+          state.calloutAlpha = reg.callout ? 0.95 : 0;
+          setCaption(key === "PORTRAIT" ? "every word, a different language..." : "", key === "PORTRAIT");
+        });
+      });
+
+      toggleSeqBtn.addEventListener("click", () => {
+        state.autoSequence = !state.autoSequence;
+        updateAutoUI();
+        showToast(state.autoSequence ? "Auto-sequence resumed." : "Auto-sequence paused.");
+      });
+
+      const photoFileInput = document.getElementById("photo-file-input");
+      photoFileInput.addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        if (!file.type || !file.type.startsWith("image/")) {
+          showToast("Please choose a valid image file.");
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            ingestPortraitSource(img);
+            showToast(`Loaded "${file.name}" into mosaic.`);
+          };
+          img.onerror = () => {
+            showToast("Unable to decode selected image.");
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+        e.target.value = "";
+      });
+
+      // Pointer drag to pan & hover to guide warm spotlight
+      let isDragging = false;
+      let dragStartX = 0;
+      let dragStartY = 0;
+      let dragStartCamX = 0;
+      let dragStartCamY = 0;
+      let dragDistance = 0;
+
+      canvas.addEventListener("pointerdown", (e) => {
+        isDragging = true;
+        dragStartX = e.clientX;
+        dragStartY = e.clientY;
+        dragStartCamX = state.targetCamX;
+        dragStartCamY = state.targetCamY;
+        dragDistance = 0;
+      });
+
+      window.addEventListener("pointerup", () => {
+        isDragging = false;
+      });
+
+      canvas.addEventListener("pointermove", (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const sx = e.clientX - rect.left;
+        const sy = e.clientY - rect.top;
+        const fitScale = Math.min(state.width / WORLD_W, state.height / WORLD_H) * 0.94;
+        const effectiveScale = fitScale * state.zoom;
+
+        if (isDragging) {
+          const dx = e.clientX - dragStartX;
+          const dy = e.clientY - dragStartY;
+          dragDistance += Math.hypot(dx, dy);
+          if (dragDistance > 4) {
+            state.autoSequence = false;
+            updateAutoUI();
+            state.targetCamX = dragStartCamX - dx / effectiveScale;
+            state.targetCamY = dragStartCamY - dy / effectiveScale;
+          }
+        }
+
+        const wx = (sx - state.width * 0.5) / effectiveScale + state.camX;
+        const wy = (sy - state.height * 0.5) / effectiveScale + state.camY;
+
+        state.pointerActive = true;
+        state.pointerIdleTimer = 0;
+        state.targetSpotX = wx;
+        state.targetSpotY = wy;
+        state.targetSpotAlpha = 0.95;
+      });
+
+      canvas.addEventListener(
+        "wheel",
+        (e) => {
+          e.preventDefault();
+          state.autoSequence = false;
+          updateAutoUI();
+          const factor = e.deltaY < 0 ? 1.14 : 0.88;
+          state.targetZoom = Math.max(0.65, Math.min(24.0, state.targetZoom * factor));
+        },
+        { passive: false }
+      );
+
+      canvas.addEventListener("pointerleave", () => {
+        state.pointerActive = false;
+      });
+
+      // ---------------------------------------------------------------------
+      // 9. INITIALIZATION
+      // ---------------------------------------------------------------------
+      window.addEventListener("resize", resizeCanvas);
+      window.addEventListener("DOMContentLoaded", () => {
+        resizeCanvas();
+        renderProceduralPortrait();
+        loadAutomaticPortrait();
+        updateAutoUI();
+        requestAnimationFrame(render);
+      });
+    })();
+  </script>
+</body>
+</html>
